@@ -293,6 +293,37 @@ button.big{font-size:1rem;padding:12px 18px}
 .lists button[aria-pressed="true"]{background:var(--fg);color:var(--bg);border-color:var(--fg)}
 .lists .n{font:600 .72rem/1 var(--f-mono);opacity:.75}
 .list-about{margin:8px 0 0;color:var(--muted);font-size:.88rem}
+#songs.gigset{display:block}
+.gs-blk{list-style:none;display:flex;align-items:baseline;gap:10px;margin:16px 0 8px;padding-bottom:6px;border-bottom:2px solid var(--fg)}
+.gs-blk span{font:700 1.35rem/1 var(--f-display);text-transform:uppercase;letter-spacing:.04em}
+.gs-blk small{color:var(--muted);font:600 .78rem/1 var(--f-mono)}
+.gs-break{list-style:none;display:flex;align-items:center;gap:14px;margin:22px 0 4px;color:var(--accent);font:700 .9rem/1 var(--f-mono);text-transform:uppercase;letter-spacing:.2em}
+.gs-break::before,.gs-break::after{content:"";flex:1;border-top:2px dashed var(--accent)}
+.gs-empty{list-style:none;padding:14px;border:1px dashed var(--line);border-radius:8px;color:var(--muted);font-size:.9rem}
+.gs-row{list-style:none;display:grid;grid-template-columns:34px minmax(0,1fr) auto auto;align-items:center;gap:12px;padding:9px 10px 9px 6px;border:1px solid var(--line);border-radius:8px;background:var(--surface);cursor:pointer;margin-top:6px}
+.gs-row:hover{border-color:var(--fg)}
+.gs-row .num{font:700 1.1rem/1 var(--f-mono);text-align:right;color:var(--muted)}
+.gs-ttl{display:grid;gap:2px;min-width:0}
+.gs-ttl b{font:600 1.05rem/1.2 var(--f-body);overflow:hidden;text-overflow:ellipsis}
+.gs-ttl span{color:var(--muted);font-size:.86rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gs-fs{display:grid;grid-template-columns:84px 112px 84px;gap:10px}
+.gs-f{display:grid;gap:3px}
+.gs-f small{font:600 .6rem/1 var(--f-mono);text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+.gs-f b{font:700 1rem/1 var(--f-mono)}
+.gs-f b.alt{color:var(--accent)}
+.gs-mv{display:flex;gap:4px;align-items:center}
+.gs-mv button{min-width:34px;height:34px;padding:0 8px;font-size:.85rem}
+.gs-mv .sw{font:600 .75rem/1 var(--f-mono)}
+.gs-mv .x{color:var(--muted)}
+@media (max-width:760px){
+  .gs-row{grid-template-columns:24px minmax(0,1fr) auto;gap:6px 10px;padding:9px 8px 9px 4px;align-items:start}
+  .gs-row .num{padding-top:3px}
+  .gs-ttl{grid-column:2}
+  .gs-fs{grid-column:2;grid-row:2;grid-template-columns:auto auto auto;justify-content:start;gap:14px}
+  .gs-mv{grid-column:3;grid-row:1/3;display:grid;grid-template-columns:34px 54px;gap:4px;align-self:center}
+  .gs-mv .sw{padding:0 4px;white-space:nowrap}
+}
+body.gig-view #toggle-filters,body.gig-view #filters,body.gig-view .legend{visibility:hidden}
 .gig-head{margin-top:14px;padding:14px 16px;border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:0 10px 10px 0;background:var(--surface);display:grid;gap:8px}
 .gig-head h2{margin:0;font:600 1.3rem/1.1 var(--f-display);text-transform:uppercase;letter-spacing:.03em}
 .gig-head form{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;align-items:end}
@@ -895,9 +926,10 @@ details.grp>.gb .grid{margin-top:0}
   function refreshSongs(){ if(openId){ if(!dirty) renderCard(); } else renderList(); }
   let curList="current"; try{ const v=localStorage.getItem("songList"); if(LISTS.some(l=>l.id===v)) curList=v; }catch(_){}
   const votesOf=s=>Array.isArray(s&&s.votes)?s.votes.filter(v=>typeof v==="string"&&v):[];
+  const gigBlockOf=s=>Number(s&&s.gigBlock)===2?2:1;
   function inList(id){
     id=id||curList;
-    if(id==="gig") return songs.filter(s=>statusOf(s)==="current"&&s.gig).sort((a,b)=>(a.gigOrder??1e9)-(b.gigOrder??1e9)||(a.order??1e9)-(b.order??1e9));
+    if(id==="gig") return songs.filter(s=>statusOf(s)==="current"&&s.gig).sort((a,b)=>gigBlockOf(a)-gigBlockOf(b)||(a.gigOrder??1e9)-(b.gigOrder??1e9)||(a.order??1e9)-(b.order??1e9));
     const arr=sorted().filter(s=>statusOf(s)===id);
     if(id==="mine") return songs.filter(inMine).sort((a,b)=>String((myDoc(a.id)||{}).since||a.order).localeCompare(String((myDoc(b.id)||{}).since||b.order))||(a.order??1e9)-(b.order??1e9));
     if(id==="vote") return arr.sort((a,b)=>(isFresh(b)-isFresh(a))||(isFresh(a)&&isFresh(b)?String(b.voteSince||"").localeCompare(String(a.voteSince||"")):0)||score(b.id)-score(a.id)||(a.order??1e9)-(b.order??1e9));
@@ -1027,6 +1059,8 @@ details.grp>.gb .grid{margin-top:0}
     $("#count").textContent=loaded?(fa?`Показано ${list.length} з ${all.length}`:`${all.length} ${plural(all.length,"пісня","пісні","пісень")} · ${L.name}`)+(nReh?` · на репетицію: ${nReh}`:""):"Завантажую пісні…";
     $("#empty").hidden=!(loaded&&!all.length);
     $("#empty").innerHTML=`<h3>${esc(L.name)}: порожньо</h3><p class="muted">${esc(L.empty)}</p>`;
+    $("#songs").classList.toggle("gigset",curList==="gig"); document.body.classList.toggle("gig-view",curList==="gig");
+    if(curList==="gig"){ renderGigSet(all); return; }
     const today=todayStr();
     $("#songs").innerHTML=list.map(s=>{
       const p=pos(s), k=keyOf(s), r=rateOf(s), n=logOf(s).length, ds=daysSince(s), done=logOf(s).includes(today);
@@ -1098,6 +1132,7 @@ details.grp>.gb .grid{margin-top:0}
     const vb=e.target.closest("[data-cast]"); if(vb){ e.stopPropagation(); castVote(vb.dataset.id,vb.dataset.cast); return; }
     const mb=e.target.closest("[data-mine]"); if(mb){ e.stopPropagation(); toggleMine(mb.dataset.mine); return; }
     if(e.target.closest("[data-noopen]")){ e.stopPropagation(); return; }
+    const gm=e.target.closest("[data-gmv]"); if(gm){ e.stopPropagation(); gigMove(gm.dataset.id,gm.dataset.gmv); return; }
     const mv=e.target.closest("[data-mv]");
     if(mv){ e.stopPropagation(); moveInList(mv.dataset.id,Number(mv.dataset.mv)); return; }
     const row=e.target.closest("[data-open]"); if(row) openCard(row.dataset.open);
@@ -1929,13 +1964,13 @@ details.grp>.gb .grid{margin-top:0}
     }
     const date=g.date?new Date(g.date+"T12:00:00").toLocaleDateString("uk-UA",{day:"numeric",month:"long",year:"numeric"}):"";
     box.innerHTML=`<h2>${esc(g.title||"Найближчий виступ")}</h2>
-      <p class="muted" style="margin:0">${[date,g.place].filter(Boolean).map(esc).join(" · ")||"Дату й місце ще не вказано."} · ${n} ${plural(n,"пісня","пісні","пісень")}</p>
+      <p class="muted" style="margin:0">${[date,g.place].filter(Boolean).map(esc).join(" · ")||"Дату й місце ще не вказано."} · ${n} ${plural(n,"пісня","пісні","пісень")}${n?` (блок 1: ${inList("gig").filter(x=>gigBlockOf(x)===1).length}, блок 2: ${inList("gig").filter(x=>gigBlockOf(x)===2).length})`:""}</p>
       ${canWrite?`<span class="gig-acts"><button type="button" id="gig-edit">Змінити дату й місце</button>${n?`<span id="gig-clear-wrap"><button type="button" class="ghost" id="gig-clear">Очистити виступ</button></span>`:""}</span>`:""}`;
     if($("#gig-edit")) $("#gig-edit").onclick=()=>{ gigEdit=true; renderGigHead(); };
     if($("#gig-clear")) $("#gig-clear").onclick=()=>{
       $("#gig-clear-wrap").innerHTML=`<span class="confirm">Прибрати всі ${n} ${plural(n,"пісню","пісні","пісень")} з виступу? <button type="button" class="danger" id="gig-yes">Так</button> <button type="button" id="gig-no">Ні</button></span>`;
       $("#gig-no").onclick=renderGigHead;
-      $("#gig-yes").onclick=async()=>{ for(const s of inList("gig")){ try{ await db.doc("songs/"+s.id).update({gig:false,gigOrder:null}); s.gig=false; s.gigOrder=null; }catch(_){} } renderList(); };
+      $("#gig-yes").onclick=async()=>{ for(const s of inList("gig")){ try{ await db.doc("songs/"+s.id).update({gig:false,gigOrder:null,gigBlock:null}); s.gig=false; s.gigOrder=null; s.gigBlock=null; }catch(_){} } renderList(); };
     };
   }
   async function setStatus(id,to){
@@ -1949,9 +1984,50 @@ details.grp>.gb .grid{margin-top:0}
   }
   async function toggleGig(id){
     const s=songs.find(x=>x.id===id); if(!s||!db) return;
-    const on=!s.gig, patch={gig:on,gigOrder:on?inList("gig").length+1:null};
-    const prev={gig:s.gig,gigOrder:s.gigOrder}; Object.assign(s,patch); renderList();
+    const on=!s.gig, g=inList("gig"), patch={gig:on,gigOrder:on?g.reduce((m,x)=>Math.max(m,Number(x.gigOrder)||0),0)+1:null,gigBlock:on?(g.some(x=>gigBlockOf(x)===2)?2:1):null};
+    const prev={gig:s.gig,gigOrder:s.gigOrder,gigBlock:s.gigBlock}; Object.assign(s,patch); renderList();
     try{ await db.doc("songs/"+id).update(patch); }catch(_){ Object.assign(s,prev); renderList(); }
+  }
+  function renderGigSet(all){
+    $("#reorder-hint").hidden=true;
+    const n=all.length, ro=!canWrite;
+    const b1=all.filter(s=>gigBlockOf(s)===1), b2=all.filter(s=>gigBlockOf(s)===2);
+    const field=(label,val,alt)=>`<span class="gs-f"><small>${label}</small><b class="${alt?"alt":""}">${esc(val)}</b></span>`;
+    const row=s=>{
+      const i=all.indexOf(s), blk=gigBlockOf(s), k=keyOf(s), t=tuningOf(s), bpm=Number(s.bpm)>0?String(s.bpm):"—";
+      const ctl=ro?"":`<span class="gs-mv">
+          <button type="button" data-gmv="up" data-id="${esc(s.id)}" aria-label="Вище" title="${i>0&&gigBlockOf(all[i-1])!==blk||(!i&&blk===2)?"У 1-й блок":"Вище"}" ${i===0&&blk===1?"disabled":""}>▲</button>
+          <button type="button" class="sw" data-gmv="swap" data-id="${esc(s.id)}" title="${blk===1?"Перенести в 2-й блок":"Перенести в 1-й блок"}">${blk===1?"→ Б2":"← Б1"}</button>
+          <button type="button" data-gmv="down" data-id="${esc(s.id)}" aria-label="Нижче" title="${i<n-1&&gigBlockOf(all[i+1])!==blk||(i===n-1&&blk===1)?"У 2-й блок":"Нижче"}" ${i===n-1&&blk===2?"disabled":""}>▼</button>
+          <button type="button" class="x" data-gig="${esc(s.id)}" title="Прибрати з виступу" aria-label="Прибрати з виступу">✕</button>
+        </span>`;
+      return `<li class="gs-row" tabindex="0" data-open="${esc(s.id)}"><span class="num">${i+1}</span>
+        <span class="gs-ttl"><b>${esc(s.title||"Без назви")}</b><span>${esc(s.artist||"")}</span></span>
+        <span class="gs-fs">${field("Стрій",t,t!=="E")}${field("Транспонування",k?(k>0?"+":"−")+Math.abs(k):"0",!!k)}${field("Ритм",bpm+(bpm!=="—"?" BPM":""),false)}</span>${ctl}</li>`;
+    };
+    const head=(b,arr)=>`<li class="gs-blk"><span>Блок ${b}</span><small>${arr.length} ${plural(arr.length,"пісня","пісні","пісень")}</small></li>`;
+    const empty=b=>`<li class="gs-empty">${b===1?"Порожньо. Перенеси сюди пісню кнопкою «← Б1».":"Порожньо. Перенеси сюди пісню кнопкою «→ Б2» або ▼ біля останньої пісні першого блоку."}</li>`;
+    $("#songs").innerHTML=n?head(1,b1)+(b1.length?b1.map(row).join(""):empty(1))+`<li class="gs-break"><span>Антракт</span></li>`+head(2,b2)+(b2.length?b2.map(row).join(""):empty(2)):"";
+  }
+  async function gigMove(id,op){
+    if(!db) return;
+    const seq=inList("gig").map(s=>({s,b:gigBlockOf(s)})), i=seq.findIndex(x=>x.s.id===id); if(i<0) return;
+    const n=seq.length, me_=seq[i];
+    if(op==="up"){
+      if(i>0&&seq[i-1].b===me_.b){ [seq[i-1],seq[i]]=[seq[i],seq[i-1]]; }
+      else if(me_.b===2) me_.b=1; else return;
+    } else if(op==="down"){
+      if(i<n-1&&seq[i+1].b===me_.b){ [seq[i+1],seq[i]]=[seq[i],seq[i+1]]; }
+      else if(me_.b===1) me_.b=2; else return;
+    } else if(op==="swap"){
+      seq.splice(i,1);
+      if(me_.b===1){ me_.b=2; const j=seq.findIndex(x=>x.b===2); seq.splice(j<0?seq.length:j,0,me_); }
+      else { me_.b=1; const j=seq.findIndex(x=>x.b===2); seq.splice(j<0?seq.length:j,0,me_); }
+    }
+    const changes=[];
+    seq.forEach((x,k)=>{ const o=k+1; if(x.s.gigOrder!==o||gigBlockOf(x.s)!==x.b){ x.s.gigOrder=o; x.s.gigBlock=x.b; changes.push(x.s); } });
+    renderList();
+    for(const s of changes){ try{ await db.doc("songs/"+s.id).update({gigOrder:s.gigOrder,gigBlock:s.gigBlock}); }catch(e){ console.warn(e); } }
   }
   async function toggleMine(id){ const s=songs.find(x=>x.id===id); if(!s) return; await saveMine(id,{list:!inMine(s)}); }
   async function toggleMyPractice(id,on){

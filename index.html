@@ -295,7 +295,8 @@ button.big{font-size:1rem;padding:12px 18px}
 .list-about{margin:8px 0 0;color:var(--muted);font-size:.88rem}
 #songs.gigset{display:block}
 .gs-blk{list-style:none;display:flex;align-items:baseline;gap:10px;margin:16px 0 8px;padding-bottom:6px;border-bottom:2px solid var(--fg)}
-.gs-blk span{font:700 1.35rem/1 var(--f-display);text-transform:uppercase;letter-spacing:.04em}
+.gs-blk>span:first-child{font:700 1.35rem/1 var(--f-display);text-transform:uppercase;letter-spacing:.04em}
+.gs-sum span{font:600 .78rem/1 var(--f-mono);text-transform:none;letter-spacing:0}
 .gs-blk small{color:var(--muted);font:600 .78rem/1 var(--f-mono)}
 .gs-break{list-style:none;display:flex;align-items:center;gap:14px;margin:22px 0 4px;color:var(--accent);font:700 .9rem/1 var(--f-mono);text-transform:uppercase;letter-spacing:.2em}
 .gs-break::before,.gs-break::after{content:"";flex:1;border-top:2px dashed var(--accent)}
@@ -306,7 +307,22 @@ button.big{font-size:1rem;padding:12px 18px}
 .gs-ttl{display:grid;gap:2px;min-width:0}
 .gs-ttl b{font:600 1.05rem/1.2 var(--f-body);overflow:hidden;text-overflow:ellipsis}
 .gs-ttl span{color:var(--muted);font-size:.86rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.gs-fs{display:grid;grid-template-columns:84px 112px 84px;gap:10px}
+.gs-fs{display:grid;grid-template-columns:62px 104px 76px 64px 72px;gap:10px}
+.gs-f.miss b{color:#c0392b;font-size:.8rem}
+.gs-sum{margin-left:auto;display:flex;gap:12px;flex-wrap:wrap;font:600 .78rem/1 var(--f-mono);color:var(--muted)}
+.gs-sum b{color:var(--fg)}
+.gs-sum .tot b{color:var(--accent);font-size:.95rem}
+.gs-sum .warn{color:#c0392b}
+.gs-blk{flex-wrap:wrap}
+.gs-gap{list-style:none;margin:4px 0 0 40px;font:600 .68rem/1 var(--f-mono);color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.gs-gap.tune{color:var(--accent)}
+.gig-head .calc{display:flex;flex-wrap:wrap;align-items:flex-end;gap:8px 12px}
+.gig-head .calc span{display:grid;gap:3px}
+.gig-head .calc small{font:600 .62rem/1 var(--f-mono);text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+.gig-head .calc b{font:700 1.25rem/1 var(--f-mono)}
+.gig-head .calc .tot b{color:var(--accent);font-size:1.5rem}
+.gig-head .calc i{font-style:normal;color:var(--muted);font:600 1.1rem/1.3 var(--f-mono)}
+input.bad{border-color:#c0392b!important}
 .gs-f{display:grid;gap:3px}
 .gs-f small{font:600 .6rem/1 var(--f-mono);text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
 .gs-f b{font:700 1rem/1 var(--f-mono)}
@@ -319,7 +335,8 @@ button.big{font-size:1rem;padding:12px 18px}
   .gs-row{grid-template-columns:24px minmax(0,1fr) auto;gap:6px 10px;padding:9px 8px 9px 4px;align-items:start}
   .gs-row .num{padding-top:3px}
   .gs-ttl{grid-column:2}
-  .gs-fs{grid-column:2;grid-row:2;grid-template-columns:auto auto auto;justify-content:start;gap:14px}
+  .gs-fs{grid-column:2;grid-row:2;display:flex;flex-wrap:wrap;gap:8px 14px}
+  .gs-gap{margin-left:30px}
   .gs-mv{grid-column:3;grid-row:1/3;display:grid;grid-template-columns:34px 54px;gap:4px;align-self:center}
   .gs-mv .sw{padding:0 4px;white-space:nowrap}
 }
@@ -927,6 +944,40 @@ details.grp>.gb .grid{margin-top:0}
   let curList="current"; try{ const v=localStorage.getItem("songList"); if(LISTS.some(l=>l.id===v)) curList=v; }catch(_){}
   const votesOf=s=>Array.isArray(s&&s.votes)?s.votes.filter(v=>typeof v==="string"&&v):[];
   const gigBlockOf=s=>Number(s&&s.gigBlock)===2?2:1;
+  // studio durations (seconds)
+  const durOf=s=>{ const v=Number(s&&s.duration); return v>0?Math.round(v):0; };
+  const fmtDur=sec=>{ sec=Math.max(0,Math.round(sec||0)); const h=Math.floor(sec/3600), m=Math.floor(sec%3600/60), x=String(sec%60).padStart(2,"0"); return h?`${h}:${String(m).padStart(2,"0")}:${x}`:`${m}:${x}`; };
+  const parseDur=v=>{ v=String(v||"").trim().replace(",",".").replace(/[.]/,":"); if(!v) return 0; let m=/^(\d{1,2}):(\d{1,2})$/.exec(v); if(m&&Number(m[2])<60) return Number(m[1])*60+Number(m[2]); m=/^(\d{2,4})$/.exec(v); if(m&&Number(m[1])>=30) return Number(m[1]); return -1; };
+  const normKey=(a,t)=>(String(a||"")+"|"+String(t||"")).toLowerCase().replace(/[’'`!?.,()&]/g,"").replace(/\s+/g," ").trim();
+  const STUDIO_DUR={
+    "linkin park|numb":187,"mick jagger|god gave me everything":214,"saliva|they dont care about us":244,"joan jett|i love rocknroll":175,
+    "the killers|somebody told me":197,"lady gaga|shallow":215,"alice merton|no roots":235,"океан ельзи|той день":235,
+    "the heavy|how you like me now":218,"katy perry|hot n cold":220,"imagine dragons|radioactive":186,"3 doors down|kryptonite":233,
+    "billy talent|louder than the dj":201,"the pretty reckless|make me wanna die":234,"linkin park|the emptiness machine":190,
+    "evanescence|bring me to life":237,"the cranberries|promises":327,"ramones|i believe in miracles":200,"blur|song 2":122,
+    "rolling stones|anybody seen my baby":271,"him|wicked game":234,"sam brown|stop":299,"bonnie tyler|holding out for a hero":349,
+    "paramore|decode":261,"placebo|meds":176,"yeah yeah yeahs|heads will roll":222,
+    "stone sour|through glass":282,"katy perry|i kissed a girl":180,"dorofeeva|додайте світла":152,"the black keys|little black submarines":251,
+    "мія рамарі|між сірими днями":205,"nickelback|rockstar":255,"the white stripes|seven nation army":231,"христина соловій|фортепіано":246,
+    "alice cooper|im eighteen":181,"everybody loves an outlaw|i see red":231,"олександр пономарьов|сам собі країна":203,
+    "red hot chili peppers|snow hey oh":334,"muse|feeling good":199,"the subways|rock roll queen":170,"lama|мені так треба":199,
+    "ляпис трубецкой|євпаторія":222,"the black keys|lonely boy":193,"the hardkiss feat monatik|кобра":220,"limp bizkit|behind blue eyes":270,
+    "the cranberries|zombie":306,"nirvana|smells like teen spirit":301,"atc|around the world la la la la la":228,"bon jovi|its my life":224
+  };
+  const durTried=new Set();
+  async function fillKnownDurations(){
+    if(!db||!canWrite) return;
+    for(const s of songs){ if(durOf(s)||durTried.has(s.id)) continue; durTried.add(s.id);
+      const d=STUDIO_DUR[normKey(s.artist,s.title)]; if(!d) continue;
+      s.duration=d; try{ await db.doc("songs/"+s.id).update({duration:d}); }catch(_){ } }
+  }
+  // pause before song k in a block: 30 s, or 60 s when the tuning changes
+  const gapBefore=(prev,cur)=>prev?(tuningOf(prev)!==tuningOf(cur)?60:30):0;
+  function blockStats(arr){
+    let music=0, pauses=0, missing=0;
+    arr.forEach((s,k)=>{ const d=durOf(s); if(d) music+=d; else missing++; pauses+=gapBefore(arr[k-1],s); });
+    return {music,pauses,total:music+pauses,missing,n:arr.length};
+  }
   function inList(id){
     id=id||curList;
     if(id==="gig") return songs.filter(s=>statusOf(s)==="current"&&s.gig).sort((a,b)=>gigBlockOf(a)-gigBlockOf(b)||(a.gigOrder??1e9)-(b.gigOrder??1e9)||(a.order??1e9)-(b.order??1e9));
@@ -1156,9 +1207,10 @@ details.grp>.gb .grid{margin-top:0}
       <div class="modal-body">
         <div class="f">Куди додати<span class="dest"><button type="button" data-dest="vote">На голосування</button><button type="button" data-dest="mine">У моє тренування</button></span></div>
         <form class="add-way" id="add-yt"><h3>З YouTube</h3><label class="f">Посилання на відео<input name="url" type="url" required placeholder="https://www.youtube.com/watch?v=…"></label>
-          <p class="note" style="margin:0">Назву, виконавця й посилання сайт візьме з відео. Акорди, структуру й BPM додаси потім у картці пісні.</p>
+          <label class="f">Студійна тривалість<input name="dur" required inputmode="numeric" placeholder="3:45" pattern="\\d{1,2}[:.]\\d{2}" title="Хвилини й секунди, напр. 3:45"></label>
+          <p class="note" style="margin:0">Назву, виконавця й посилання сайт візьме з відео. Тривалість вкажи студійну — як у Spotify чи Apple Music, не довжину відео. Акорди, структуру й BPM додаси потім у картці.</p>
           <span><button class="primary" type="submit">Додати з YouTube</button></span></form>
-        <form class="add-way" id="add-man"><h3>Вручну</h3><label class="f">Назва<input name="title" required></label><label class="f">Виконавець<input name="artist"></label>
+        <form class="add-way" id="add-man"><h3>Вручну</h3><label class="f">Назва<input name="title" required></label><label class="f">Виконавець<input name="artist"></label><label class="f">Студійна тривалість<input name="dur" required inputmode="numeric" placeholder="3:45" pattern="\\d{1,2}[:.]\\d{2}" title="Хвилини й секунди, напр. 3:45"></label>
           <span><button type="submit">Додати</button></span></form>
         <p class="status" id="add-status"></p>
       </div></div>`;
@@ -1168,10 +1220,12 @@ details.grp>.gb .grid{margin-top:0}
     $("#add-yt").onsubmit=async e=>{ e.preventDefault(); const url=String(new FormData(e.target).get("url")||"").trim(); const st=$("#add-status");
       if(!/^https?:\/\/(www\.|m\.|music\.)?(youtube\.com|youtu\.be)\//i.test(url)){ st.className="status err"; st.textContent="Це не схоже на посилання YouTube."; return; }
       st.className="status"; st.textContent="Читаю дані відео…";
+      const dur=parseDur(new FormData(e.target).get("dur")); if(dur<=0){ st.className="status err"; st.textContent="Вкажи тривалість у форматі хвилини:секунди, напр. 3:45."; return; }
       const info=await ytInfo(url);
-      await createSong({...info},info.title?"":"Не вдалося прочитати назву з відео — впиши її в картці.");
+      await createSong({...info,duration:dur},info.title?"":"Не вдалося прочитати назву з відео — впиши її в картці.");
     };
-    $("#add-man").onsubmit=async e=>{ e.preventDefault(); const f=new FormData(e.target); await createSong({title:String(f.get("title")||"").trim(),artist:String(f.get("artist")||"").trim()}); };
+    $("#add-man").onsubmit=async e=>{ e.preventDefault(); const f=new FormData(e.target); const dur=parseDur(f.get("dur")); if(dur<=0){ const st=$("#add-status"); st.className="status err"; st.textContent="Вкажи тривалість у форматі хвилини:секунди, напр. 3:45."; return; }
+      await createSong({title:String(f.get("title")||"").trim(),artist:String(f.get("artist")||"").trim(),duration:dur}); };
     setTimeout(()=>{ const i=m.querySelector("#add-yt input"); if(i) i.focus(); });
   }
   const CLEAN=/\s*[\(\[][^\)\]]*(official|video|audio|lyric|lyrics|hd|hq|4k|remaster|live|visuali[sz]er|music video|кліп|відео)[^\)\]]*[\)\]]/gi;
@@ -1194,7 +1248,7 @@ details.grp>.gb .grid{margin-top:0}
     const st=$("#add-status");
     const order=songs.reduce((m,x)=>Math.max(m,Number(x.order)||0),0)+1, now=new Date().toISOString();
     const body={title:info.title||"Нова пісня",artist:info.artist||"",order,status:addDest==="vote"?"vote":"solo",tuning:"E",keyShift:0,bpm:"",preset:"",ctl:"",notes:"",sections:[],pdfs:[],
-      songUrl:info.songUrl||"",lessonUrl:info.lessonUrl||"",addedBy:me||"",created:now};
+      songUrl:info.songUrl||"",lessonUrl:info.lessonUrl||"",addedBy:me||"",created:now,duration:info.duration||null};
     if(addDest==="vote") body.voteSince=now; else body.owner=uKey();
     try{
       const ref=await db.collection("songs").add(body); if(!songs.some(x=>x.id===ref.id)) songs.push({id:ref.id,...body});
@@ -1235,7 +1289,7 @@ details.grp>.gb .grid{margin-top:0}
     const pdfs=(d.pdfs||[]).map((f,i)=>`
       <div class="pdf"><a href="${esc(blobUrl(f.id))}" target="_blank" rel="noopener">${esc(f.name||"Ноти.pdf")}</a>
       ${assets?`<span data-pdfwrap="${i}"><button type="button" class="ghost" data-pdfdel="${i}">Видалити</button></span>`:""}</div>`).join("");
-    const sumMain=[d.tuning||"E",Number(d.keyShift)?("тон. "+(d.keyShift>0?"+":"")+d.keyShift):"",d.bpm?d.bpm+" BPM":"",d.preset||"",vocsOf(d).join(", "),STATUS_NAME[statusOf(d)]].filter(Boolean).map(esc).join(" · ");
+    const sumMain=[durOf(d)?"⏱ "+fmtDur(durOf(d)):"⏱ без тривалості",d.tuning||"E",Number(d.keyShift)?("тон. "+(d.keyShift>0?"+":"")+d.keyShift):"",d.bpm?d.bpm+" BPM":"",d.preset||"",vocsOf(d).join(", "),STATUS_NAME[statusOf(d)]].filter(Boolean).map(esc).join(" · ");
     const nSec=(d.sections||[]).length, nPdf=(d.pdfs||[]).length;
     $("#card-view").innerHTML=`
       <div class="card-sticky">
@@ -1288,6 +1342,7 @@ details.grp>.gb .grid{margin-top:0}
         <label class="f">Стрій<select id="c-tuning" ${ro?"disabled":""}>${tunOpts}</select></label>
         <label class="f">Тональність<select id="c-key" ${ro?"disabled":""}>${keyOpts}</select></label>
         <label class="f">BPM<input id="c-bpm" inputmode="numeric" value="${esc(d.bpm)}" placeholder="120" ${ro?"disabled":""}></label>
+        <label class="f">Тривалість (студійна)<input id="c-dur" inputmode="numeric" value="${durOf(d)?fmtDur(durOf(d)):""}" placeholder="3:45" ${ro?"disabled":""}></label>
         <label class="f w2">Пресет ME-90<select id="c-preset" ${ro?"disabled":""}>${presetOpts}</select></label>
         <div class="f w4">Вокаліст<span class="vocs" role="group" aria-label="Вокаліст">${VOCALISTS.map(v=>`<button type="button" class="sbtn" data-voc="${esc(v)}" aria-pressed="${vocsOf(d).includes(v)}" ${ro?"disabled":""}>${esc(v)}</button>`).join("")}</span></div>
         <label class="f w2">CTL<input id="c-ctl" value="${esc(d.ctl)}" placeholder="Соло / драйв на приспів" ${ro?"disabled":""}></label>
@@ -1365,6 +1420,7 @@ details.grp>.gb .grid{margin-top:0}
     });
     const map={"#c-title":"title","#c-artist":"artist","#c-tuning":"tuning","#c-bpm":"bpm","#c-preset":"preset","#c-ctl":"ctl","#c-notes":"notes","#c-lesson":"lessonUrl","#c-song":"songUrl","#c-ug":"ugUrl","#c-lyrics":"lyrics","#c-lyrurl":"lyricsUrl"};
     for(const [sel,k] of Object.entries(map)){ const el=$(sel); if(el) el.addEventListener("input",()=>{draft[k]=el.value; setDirty();}); }
+    const cd=$("#c-dur"); if(cd) cd.addEventListener("input",()=>{ const v=parseDur(cd.value); cd.classList.toggle("bad",v<0); if(v>=0){ draft.duration=v||null; } setDirty(); });
     const key=$("#c-key"); if(key) key.addEventListener("input",()=>{draft.keyShift=Number(key.value); setDirty();});
     const pos=$("#c-pos"); if(pos) pos.addEventListener("input",setDirty);
     document.querySelectorAll("[data-rate]").forEach(b=>b.addEventListener("click",()=>setRating(openId,Number(b.dataset.rate))));
@@ -1408,7 +1464,7 @@ details.grp>.gb .grid{margin-top:0}
   function bodyFrom(d){
     return {title:d.title||"",artist:d.artist||"",order:d.order,tuning:d.tuning||"E",keyShift:Number(d.keyShift||0),bpm:String(d.bpm||""),
       preset:d.preset||"",ctl:d.ctl||"",notes:d.notes||"",rating:rateOf(d),practiceLog:logOf(d),
-      lessonUrl:safeUrl(d.lessonUrl),songUrl:safeUrl(d.songUrl),ugUrl:safeUrl(d.ugUrl),lyrics:String(d.lyrics||""),lyricsUrl:safeUrl(d.lyricsUrl),rehearsal:!!d.rehearsal,vocals:vocsOf(d),status:statusOf(d),gig:!!d.gig&&statusOf(d)==="current",gigOrder:d.gigOrder??null,votes:votesOf(d),owner:d.owner||"",voteSince:d.voteSince||"",addedBy:d.addedBy||"",created:d.created||"",
+      lessonUrl:safeUrl(d.lessonUrl),songUrl:safeUrl(d.songUrl),ugUrl:safeUrl(d.ugUrl),lyrics:String(d.lyrics||""),lyricsUrl:safeUrl(d.lyricsUrl),rehearsal:!!d.rehearsal,vocals:vocsOf(d),duration:durOf(d)||null,gigBlock:d.gigBlock??null,status:statusOf(d),gig:!!d.gig&&statusOf(d)==="current",gigOrder:d.gigOrder??null,votes:votesOf(d),owner:d.owner||"",voteSince:d.voteSince||"",addedBy:d.addedBy||"",created:d.created||"",
       sections:(d.sections||[]).map(p=>({name:p.name||"",chords:p.chords||"",note:p.note||""})),
       pdfs:(d.pdfs||[]).map(f=>({id:f.id,name:f.name||""}))};
   }
@@ -1416,7 +1472,7 @@ details.grp>.gb .grid{margin-top:0}
     const st=$("#status"); if(st){st.textContent="Зберігаю…"; st.className="status";}
     try{
       const cur=songs.find(s=>s.id===openId); draft.order=cur?cur.order:draft.order;
-      if(cur){ draft.votes=votesOf(cur); draft.gig=!!cur.gig; draft.gigOrder=cur.gigOrder??null; draft.voteSince=cur.voteSince||""; if(statusOf(draft)==="vote"&&statusOf(cur)!=="vote") draft.voteSince=new Date().toISOString(); if(statusOf(draft)==="solo"&&!draft.owner) draft.owner=uKey(); }
+      if(cur){ draft.votes=votesOf(cur); draft.gig=!!cur.gig; draft.gigOrder=cur.gigOrder??null; draft.gigBlock=cur.gigBlock??null; draft.voteSince=cur.voteSince||""; if(statusOf(draft)==="vote"&&statusOf(cur)!=="vote") draft.voteSince=new Date().toISOString(); if(statusOf(draft)==="solo"&&!draft.owner) draft.owner=uKey(); }
       const body=bodyFrom(draft);
       await db.doc("songs/"+openId).set(body);
       Object.assign(cur,body);
@@ -1956,8 +2012,9 @@ details.grp>.gb .grid{margin-top:0}
       box.innerHTML=`<form id="gig-form"><label class="f">Назва виступу<input name="title" value="${esc(g.title)}" placeholder="Концерт у клубі"></label>
         <label class="f">Дата<input name="date" type="date" value="${esc(g.date)}"></label>
         <label class="f">Місце<input name="place" value="${esc(g.place)}" placeholder="Клуб, адреса"></label>
+        <label class="f">Антракт, хв<input name="pause" type="number" min="0" max="180" value="${esc(g.pause??"")}" placeholder="15"></label>
         <span class="gig-acts"><button class="primary" type="submit">Зберегти</button><button type="button" id="gig-cancel">Скасувати</button></span></form>`;
-      $("#gig-form").onsubmit=async e=>{ e.preventDefault(); const f=new FormData(e.target); const body={title:String(f.get("title")||"").trim(),date:String(f.get("date")||""),place:String(f.get("place")||"").trim()};
+      $("#gig-form").onsubmit=async e=>{ e.preventDefault(); const f=new FormData(e.target); const body={title:String(f.get("title")||"").trim(),date:String(f.get("date")||""),place:String(f.get("place")||"").trim(),pause:f.get("pause")===""?null:Math.max(0,Number(f.get("pause"))||0)};
         try{ await db.doc("meta/gig").set(body); gig=body; gigEdit=false; renderGigHead(); }catch(_){ box.insertAdjacentHTML("beforeend",`<p class="status err">Не вдалося зберегти. Спробуй ще раз.</p>`); } };
       $("#gig-cancel").onclick=()=>{ gigEdit=false; renderGigHead(); };
       return;
@@ -1965,6 +2022,14 @@ details.grp>.gb .grid{margin-top:0}
     const date=g.date?new Date(g.date+"T12:00:00").toLocaleDateString("uk-UA",{day:"numeric",month:"long",year:"numeric"}):"";
     box.innerHTML=`<h2>${esc(g.title||"Найближчий виступ")}</h2>
       <p class="muted" style="margin:0">${[date,g.place].filter(Boolean).map(esc).join(" · ")||"Дату й місце ще не вказано."} · ${n} ${plural(n,"пісня","пісні","пісень")}${n?` (блок 1: ${inList("gig").filter(x=>gigBlockOf(x)===1).length}, блок 2: ${inList("gig").filter(x=>gigBlockOf(x)===2).length})`:""}</p>
+      ${n?(()=>{ const all=inList("gig"), s1=blockStats(all.filter(x=>gigBlockOf(x)===1)), s2=blockStats(all.filter(x=>gigBlockOf(x)===2)), br=Number(g.pause)>0?Number(g.pause)*60:0, miss=s1.missing+s2.missing;
+        return `<div class="calc">
+          <span><small>Блок 1</small><b>${fmtDur(s1.total)}</b></span><i>+</i>
+          ${br?`<span><small>Антракт</small><b>${fmtDur(br)}</b></span><i>+</i>`:""}
+          <span><small>Блок 2</small><b>${fmtDur(s2.total)}</b></span><i>=</i>
+          <span class="tot"><small>Концерт</small><b>${fmtDur(s1.total+s2.total+br)}</b></span>
+        </div>
+        <p class="note" style="margin:0">Студійна тривалість пісень + паузи 0:30 між піснями, 1:00 — коли змінюється стрій.${br?"":" Антракт не враховано — вкажи його в «Змінити дату й місце»."}${miss?` <b>У ${miss} ${plural(miss,"пісні","піснях","піснях")} немає тривалості — підсумок неповний.</b>`:""}</p>`; })():""}
       ${canWrite?`<span class="gig-acts"><button type="button" id="gig-edit">Змінити дату й місце</button>${n?`<span id="gig-clear-wrap"><button type="button" class="ghost" id="gig-clear">Очистити виступ</button></span>`:""}</span>`:""}`;
     if($("#gig-edit")) $("#gig-edit").onclick=()=>{ gigEdit=true; renderGigHead(); };
     if($("#gig-clear")) $("#gig-clear").onclick=()=>{
@@ -2003,11 +2068,14 @@ details.grp>.gb .grid{margin-top:0}
         </span>`;
       return `<li class="gs-row" tabindex="0" data-open="${esc(s.id)}"><span class="num">${i+1}</span>
         <span class="gs-ttl"><b>${esc(s.title||"Без назви")}</b><span>${esc(s.artist||"")}</span></span>
-        <span class="gs-fs">${field("Стрій",t,t!=="E")}${field("Транспонування",k?(k>0?"+":"−")+Math.abs(k):"0",!!k)}${field("Ритм",bpm+(bpm!=="—"?" BPM":""),false)}</span>${ctl}</li>`;
+        <span class="gs-fs">${field("Стрій",t,t!=="E")}${field("Транспонування",k?(k>0?"+":"−")+Math.abs(k):"0",!!k)}${field("Ритм",bpm+(bpm!=="—"?" BPM":""),false)}${field("Пресет",s.preset||"—",false)}${durOf(s)?field("Тривалість",fmtDur(durOf(s)),false):`<span class="gs-f miss"><small>Тривалість</small><b>немає</b></span>`}</span>${ctl}</li>`;
     };
-    const head=(b,arr)=>`<li class="gs-blk"><span>Блок ${b}</span><small>${arr.length} ${plural(arr.length,"пісня","пісні","пісень")}</small></li>`;
+    const head=(b,arr)=>{ const st=blockStats(arr); return `<li class="gs-blk"><span>Блок ${b}</span><small>${arr.length} ${plural(arr.length,"пісня","пісні","пісень")}</small>
+      ${arr.length?`<span class="gs-sum"><span>музика <b>${fmtDur(st.music)}</b></span><span>паузи <b>${fmtDur(st.pauses)}</b></span><span class="tot">разом <b>${fmtDur(st.total)}</b></span>${st.missing?`<span class="warn">без тривалості: ${st.missing}</span>`:""}</span>`:""}</li>`; };
+    const gap=(prev,s)=>{ const g=gapBefore(prev,s); return g?`<li class="gs-gap${g>30?" tune":""}">пауза ${fmtDur(g)}${g>30?` · зміна строю ${esc(tuningOf(prev))} → ${esc(tuningOf(s))}`:""}</li>`:""; };
+    const rows=arr=>arr.map((s,k)=>gap(arr[k-1],s)+row(s)).join("");
     const empty=b=>`<li class="gs-empty">${b===1?"Порожньо. Перенеси сюди пісню кнопкою «← Б1».":"Порожньо. Перенеси сюди пісню кнопкою «→ Б2» або ▼ біля останньої пісні першого блоку."}</li>`;
-    $("#songs").innerHTML=n?head(1,b1)+(b1.length?b1.map(row).join(""):empty(1))+`<li class="gs-break"><span>Антракт</span></li>`+head(2,b2)+(b2.length?b2.map(row).join(""):empty(2)):"";
+    $("#songs").innerHTML=n?head(1,b1)+(b1.length?rows(b1):empty(1))+`<li class="gs-break"><span>Антракт</span></li>`+head(2,b2)+(b2.length?rows(b2):empty(2)):"";
   }
   async function gigMove(id,op){
     if(!db) return;
@@ -2203,7 +2271,7 @@ details.grp>.gb .grid{margin-top:0}
     db.collection("songs").onSnapshot(snap=>{
       if(!snap.metadata.fromCache){ clearTimeout(timer); }
       songs=snap.docs.map(d=>({id:d.id,...JSON.parse(JSON.stringify(d.data()))}));
-      loaded=true;
+      loaded=true; fillKnownDurations();
       if(!editingPreset&&!delPreset) renderPresets();
       if(sm.kind==="lyrics"&&!sm.edit) renderSM();
       if(openId){ if(!songs.find(s=>s.id===openId)) closeCard(); }

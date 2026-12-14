@@ -135,12 +135,25 @@
   }
   function hideGate() { const g = $("band-gate"); if (g) g.hidden = true; document.body.style.overflow = ""; }
 
+  function showDown() {
+    showPanel("gate-wait", "Не вдається з'єднатися з базою сайту.");
+    const w = $("gate-wait");
+    if (w) w.innerHTML = '<p class="muted">Можливо, база тимчасово призупинена або немає інтернету. Спробуй ще раз за хвилину. Якщо не допомагає — напиши Ігорю.</p><button type="button" class="primary" id="gate-retry">Спробувати ще раз</button>';
+    const b = $("gate-retry"); if (b) b.onclick = () => location.reload();
+  }
   async function checkAccess() {
-    const { data } = await sb.auth.getSession();
+    let data = null;
+    try { ({ data } = await Promise.race([sb.auth.getSession(), new Promise((_, rej) => setTimeout(() => rej(new Error("timeout")), 15000))])); }
+    catch (_) { showDown(); return false; }
     const s = data && data.session;
     if (!s) { ME = { email: "", name: "", member: false }; showPanel("gate-login"); return false; }
     const meta = s.user && s.user.user_metadata || {};
-    let me = null; try { me = await sb.rpc("api_me").then(r => r.data); } catch (_) {}
+    let me = null, down = false;
+    try {
+      const r = await Promise.race([sb.rpc("api_me"), new Promise(res => setTimeout(() => res({ error: { message: "timeout" } }), 15000))]);
+      if (r.error) down = !/not a band member|permission denied/i.test(r.error.message || ""); else me = r.data;
+    } catch (_) { down = true; }
+    if (down) { showDown(); return false; }
     ME = { email: (me && me.email) || (s.user && s.user.email) || "", name: (me && me.name) || "", googleName: meta.full_name || meta.name || "", member: !!(me && me.member) };
     if (!ME.member) {
       const em = $("gate-email"); if (em) em.textContent = ME.email || "цей акаунт";

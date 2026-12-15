@@ -305,6 +305,8 @@ button.big{font-size:1rem;padding:12px 18px}
 .gs-row:hover{border-color:var(--fg)}
 .gs-row .num{font:700 1.1rem/1 var(--f-mono);text-align:right;color:var(--muted)}
 .gs-ttl{display:grid;gap:2px;min-width:0}
+.gs-voc{display:flex;gap:4px;flex-wrap:wrap;margin-top:3px}
+.gs-voc .tag{font-size:.7rem}
 .gs-ttl b{font:600 1.05rem/1.2 var(--f-body);overflow:hidden;text-overflow:ellipsis}
 .gs-ttl span{color:var(--muted);font-size:.86rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .gs-fs{display:grid;grid-template-columns:62px 104px 76px 64px 72px;gap:10px}
@@ -2077,13 +2079,16 @@ details.grp>.gb .grid{margin-top:0}
           <button type="button" class="x" data-gig="${esc(s.id)}" title="Прибрати з виступу" aria-label="Прибрати з виступу">✕</button>
         </span>`;
       return `<li class="gs-row${blk===3?" enc":""}" tabindex="0" data-open="${esc(s.id)}"><span class="num">${i+1}</span>
-        <span class="gs-ttl"><b>${esc(s.title||"Без назви")}</b><span>${esc(s.artist||"")}</span></span>
+        <span class="gs-ttl"><b>${esc(s.title||"Без назви")}</b><span>${esc(s.artist||"")}</span>${vocsOf(s).length?`<span class="gs-voc">${vocsOf(s).map(v=>`<span class="tag voc">${esc(v)}</span>`).join("")}</span>`:""}</span>
         <span class="gs-fs">${field("Стрій",t,t!=="E")}${field("Транспонування",k?(k>0?"+":"−")+Math.abs(k):"0",!!k)}${field("Ритм",bpm+(bpm!=="—"?" BPM":""),false)}${field("Пресет",s.preset||"—",false)}${durOf(s)?field("Тривалість",fmtDur(durOf(s)),false):`<span class="gs-f miss"><small>Тривалість</small><b>немає</b></span>`}</span>${ctl}</li>`;
     };
     const head=(b,arr)=>{ const st=blockStats(arr); return `<li class="gs-blk${b===3?" enc":""}"><span>${BLOCK_NAME[b]}</span><small>${arr.length} ${plural(arr.length,"пісня","пісні","пісень")}</small>
       ${arr.length?`<span class="gs-sum"><span>музика <b>${fmtDur(st.music)}</b></span><span>паузи <b>${fmtDur(st.pauses)}</b></span><span class="tot">разом <b>${fmtDur(st.total)}</b></span>${st.missing?`<span class="warn">без тривалості: ${st.missing}</span>`:""}</span>`:""}</li>`; };
-    const gap=(prev,s)=>{ const g=gapBefore(prev,s); return g?`<li class="gs-gap${g>30?" tune":""}">пауза ${fmtDur(g)}${g>30?` · зміна строю ${esc(tuningOf(prev))} → ${esc(tuningOf(s))}`:""}</li>`:""; };
-    const rows=arr=>arr.map((s,k)=>gap(arr[k-1],s)+row(s)).join("");
+    const kTxt=k=>k?(k>0?"+":"−")+Math.abs(k):"0 (оригінал)";
+    const gap=(prev,s,prevAll)=>{ const g=gapBefore(prev,s), kp=prevAll?keyOf(prevAll):0, kc=keyOf(s), kch=kp!==kc;
+      if(!g&&!kch) return "";
+      return `<li class="gs-gap${g>30||kch?" tune":""}">${g?`пауза ${fmtDur(g)}`:""}${g>30?` · зміна строю ${esc(tuningOf(prev))} → ${esc(tuningOf(s))}`:""}${kch?`${g?" · ":""}тональність ${kTxt(kp)} → ${kTxt(kc)}`:""}</li>`; };
+    const rows=arr=>arr.map((s,k)=>gap(arr[k-1]||null,s,all[all.indexOf(s)-1]||null)+row(s)).join("");
     const EMPTY={1:"Порожньо. Перенеси сюди пісню кнопкою «← Б1».",2:"Порожньо. Перенеси сюди пісню кнопкою «→ Б2» або ▼ біля останньої пісні першого блоку.",3:"Порожньо. Перенеси сюди пісню кнопкою «→ Біз» або ▼ біля останньої пісні другого блоку."};
     const part=b=>head(b,B[b])+(B[b].length?rows(B[b]):`<li class="gs-empty">${EMPTY[b]}</li>`);
     $("#songs").innerHTML=n?part(1)+`<li class="gs-break"><span>Антракт</span></li>`+part(2)+`<li class="gs-break enc"><span>Завершення · на біз</span></li>`+part(3):"";
@@ -2120,10 +2125,16 @@ details.grp>.gb .grid{margin-top:0}
       if(k) parts.push(`<span class="hi">${k>0?"+":"−"}${Math.abs(k)}</span>`);
       if(s.preset) parts.push(`<span>${esc(s.preset)}</span>`);
       if(Number(s.bpm)>0) parts.push(`<span>${esc(String(s.bpm))} bpm</span>`);
+      if(vocsOf(s).length) parts.push(`<span class="v">${vocsOf(s).map(esc).join(", ")}</span>`);
       return parts.join('<i>·</i>'); };
-    let num=0;
-    const list=arr=>arr.map((s,k)=>{ num++; const tune=k>0&&tuningOf(arr[k-1])!==tuningOf(s);
-      return `<li class="${tune?"tune":""}"><b class="n">${num}</b><div><div class="t">${esc(s.title||"Без назви")}</div><div class="m">${info(s)}</div></div></li>`; }).join("");
+    let num=0, prev=null;
+    const kTxt=k=>k?(k>0?"+":"−")+Math.abs(k):"0 · оригінал";
+    const change=s=>{ const parts=[], pt=prev?tuningOf(prev):"E", ct=tuningOf(s), pk=prev?keyOf(prev):0, ck=keyOf(s);
+      if(pt!==ct) parts.push(`Стрій: ${esc(pt)} → <b>${esc(ct)}</b>`);
+      if(pk!==ck) parts.push(`Тональність: ${kTxt(pk)} → <b>${kTxt(ck)}</b>`);
+      return parts.length?`<li class="chg"><span>⚠</span><div>${parts.join("<br>")}</div></li>`:""; };
+    const list=arr=>arr.map(s=>{ num++; const c=change(s); prev=s;
+      return c+`<li><b class="n">${num}</b><div><div class="t">${esc(s.title||"Без назви")}</div><div class="m">${info(s)}</div></div></li>`; }).join("");
     const tot=b=>fmtDur(blockStats(B[b]).total);
     const head=(label)=>`<header><span>${esc(g.title||"Strangers")}${date?" · "+esc(date):""}</span><b>${label}</b></header>`;
     const page1=`<section class="pg">${head("Блок 1 · "+tot(1))}<ol>${list(B[1])}</ol></section>`;
@@ -2143,7 +2154,10 @@ header b{font-weight:800;text-transform:uppercase}
 h2{margin:4mm 0 2mm;padding:2mm 0;border-top:1mm dashed #000;font-size:9mm;font-weight:800;text-transform:uppercase;letter-spacing:.06em}
 ol{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:var(--gap,2.5mm)}
 li{display:grid;grid-template-columns:var(--nw,14mm) 1fr;align-items:start;gap:3mm;break-inside:avoid}
-li.tune{border-top:.8mm solid #000;padding-top:1.5mm}
+li.chg{display:grid;grid-template-columns:var(--nw,14mm) 1fr;gap:3mm;align-items:center;background:#ffd84d;border:.6mm solid #000;border-radius:1.5mm;padding:1.2mm 2mm 1.2mm 0;font-size:calc(var(--fs,14mm)*.5);line-height:1.15;font-weight:600;text-transform:uppercase}
+li.chg>span{text-align:right;font-weight:800}
+li.chg b{font-weight:800}
+.m .v{font-style:italic}
 .n{font-size:var(--fs,14mm);line-height:1;font-weight:800;text-align:right;color:#555}
 .t{font-size:var(--fs,14mm);line-height:1.02;font-weight:800;text-transform:uppercase;letter-spacing:.01em}
 .m{font-size:calc(var(--fs,14mm)*.48);line-height:1.15;font-weight:600;display:flex;flex-wrap:wrap;gap:0 2.5mm;margin-top:.6mm}

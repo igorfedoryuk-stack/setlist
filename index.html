@@ -323,6 +323,22 @@ button.big{font-size:1rem;padding:12px 18px}
 .gig-head .calc small{font:600 .62rem/1 var(--f-mono);text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
 .gig-head .calc b{font:700 1.25rem/1 var(--f-mono)}
 .gig-head .calc .tot b{color:var(--accent);font-size:1.5rem}
+.seg{display:inline-flex;margin:8px 0 0;border:1px solid var(--line);border-radius:999px;overflow:hidden;vertical-align:middle}
+.list-about .seg{display:flex;width:max-content}
+.seg button{border:0;border-radius:0;padding:7px 14px;font:600 .85rem/1 var(--f-body);background:var(--surface)}
+.seg button[aria-pressed="true"]{background:var(--fg);color:var(--bg)}
+.tag.gigno{background:var(--accent);color:#fff}
+.ga-card{list-style:none;border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:0 10px 10px 0;background:var(--surface);padding:12px 14px;margin-top:10px;display:grid;gap:10px}
+.ga-head{display:grid;gap:3px}
+.ga-head b{font:700 1.25rem/1.1 var(--f-display);text-transform:uppercase;letter-spacing:.03em}
+.ga-prog summary{cursor:pointer;font-weight:600;color:var(--accent)}
+.ga-prog ol{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:4px}
+.ga-blk{font:700 .8rem/1 var(--f-mono);text-transform:uppercase;letter-spacing:.06em;margin-top:8px}
+.ga-brk{font:700 .75rem/1 var(--f-mono);text-transform:uppercase;letter-spacing:.2em;color:var(--accent);text-align:center;margin:6px 0}
+.ga-row{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:10px;align-items:center;padding:4px 0;border-bottom:1px dashed var(--line)}
+.ga-row .num{font:700 .95rem/1 var(--f-mono);color:var(--muted);text-align:right}
+.ga-meta{font:600 .78rem/1.2 var(--f-mono);color:var(--muted);text-align:right}
+@media (max-width:600px){.ga-row{grid-template-columns:24px minmax(0,1fr)}.ga-meta{grid-column:2;text-align:left}}
 .gig-head .calc .brk{opacity:.7;margin-left:6px}
 .gs-break.enc{color:var(--fg)}
 .gs-break.enc::before,.gs-break.enc::after{border-top-style:solid;border-color:var(--fg)}
@@ -346,7 +362,7 @@ input.bad{border-color:#c0392b!important}
   .gs-mv{grid-column:3;grid-row:1/3;display:grid;grid-template-columns:34px 54px;gap:4px;align-self:center}
   .gs-mv .sw{padding:0 4px;white-space:nowrap}
 }
-body.gig-view #toggle-filters,body.gig-view #filters,body.gig-view .legend{visibility:hidden}
+body.gig-view #toggle-filters,body.gig-view #filters,body.gig-view .legend{display:none!important}
 .gig-head{margin-top:14px;padding:14px 16px;border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:0 10px 10px 0;background:var(--surface);display:grid;gap:8px}
 .gig-head h2{margin:0;font:600 1.3rem/1.1 var(--f-display);text-transform:uppercase;letter-spacing:.03em}
 .gig-head form{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;align-items:end}
@@ -492,6 +508,7 @@ details.grp>.gb .grid{margin-top:0}
         <div class="toolbar2">
           <label class="f sortf">Сортування<select id="sort">
             <option value="order">За порядком сетлиста</option>
+            <option value="gig">За послідовністю на виступі</option>
             <option value="practice">Найменше тренувань</option>
             <option value="stale">Найдовше без тренування</option>
             <option value="rate-asc">Найгірше готові</option>
@@ -951,6 +968,9 @@ details.grp>.gb .grid{margin-top:0}
   const votesOf=s=>Array.isArray(s&&s.votes)?s.votes.filter(v=>typeof v==="string"&&v):[];
   const gigBlockOf=s=>{ const b=Number(s&&s.gigBlock); return b===2||b===3?b:1; };
   const BLOCK_NAME={1:"Блок 1",2:"Блок 2",3:"На біз"};
+  const gigPosOf=id=>inList("gig").findIndex(x=>x.id===id)+1;
+  let gigsArch=[], archMode="songs", gaConfirm="", gigArchAsk=false, gigNote="";
+  try{ if(localStorage.getItem("archMode")==="gigs") archMode="gigs"; }catch(_){}
   // studio durations (seconds)
   const durOf=s=>{ const v=Number(s&&s.duration); return v>0?Math.round(v):0; };
   const fmtDur=sec=>{ sec=Math.max(0,Math.round(sec||0)); const h=Math.floor(sec/3600), m=Math.floor(sec%3600/60), x=String(sec%60).padStart(2,"0"); return h?`${h}:${String(m).padStart(2,"0")}:${x}`:`${m}:${x}`; };
@@ -1105,7 +1125,8 @@ details.grp>.gb .grid{margin-top:0}
       "rate-asc":(a,b)=>(rateOf(a)||0)-(rateOf(b)||0),
       "rate-desc":(a,b)=>rateOf(b)-rateOf(a),
       bpm:(a,b)=>(Number(a.bpm)||1e6)-(Number(b.bpm)||1e6),
-      voc:(a,b)=>vocRank(a)-vocRank(b)
+      voc:(a,b)=>vocRank(a)-vocRank(b),
+      gig:(a,b)=>(gigPosOf(a.id)||1e6)-(gigPosOf(b.id)||1e6)
     }[sort];
     if(cmp) list=list.slice().sort((a,b)=>cmp(a,b)||pos(a)-pos(b));
     const fa=filtersActive(), canMove=!fa&&sort==="order"&&canWrite&&curList!=="vote"&&curList!=="mine";
@@ -1117,7 +1138,9 @@ details.grp>.gb .grid{margin-top:0}
     $("#count").textContent=loaded?(fa?`Показано ${list.length} з ${all.length}`:`${all.length} ${plural(all.length,"пісня","пісні","пісень")} · ${L.name}`)+(nReh?` · на репетицію: ${nReh}`:""):"Завантажую пісні…";
     $("#empty").hidden=!(loaded&&!all.length);
     $("#empty").innerHTML=`<h3>${esc(L.name)}: порожньо</h3><p class="muted">${esc(L.empty)}</p>`;
-    $("#songs").classList.toggle("gigset",curList==="gig"); document.body.classList.toggle("gig-view",curList==="gig");
+    const isGA=curList==="archive"&&archMode==="gigs";
+    $("#songs").classList.toggle("gigset",curList==="gig"||isGA); document.body.classList.toggle("gig-view",curList==="gig"||isGA);
+    if(isGA){ renderGigArchive(); return; }
     if(curList==="gig"){ renderGigSet(all); return; }
     const today=todayStr();
     $("#songs").innerHTML=list.map(s=>{
@@ -1131,6 +1154,7 @@ details.grp>.gb .grid{margin-top:0}
         ...vocsOf(s).map(v=>`<span class="tag voc">${esc(v)}</span>`),
         fresh?`<span class="tag fresh">Нова</span>`:"",
         curList!=="vote"?tallyHtml(s.id):"",
+        gigPosOf(s.id)?`<span class="tag gigno" title="Номер на виступі">виступ № ${gigPosOf(s.id)}</span>`:"",
         P?`<span class="tag st">${esc(STATUS_NAME[statusOf(s)])}</span>`:""
       ].join("");
       const bpm=Number(s.bpm)>0?`<span class="bpm">${esc(s.bpm)}<small>BPM</small></span>`:`<span class="bpm none">—<small>BPM</small></span>`;
@@ -1190,6 +1214,14 @@ details.grp>.gb .grid{margin-top:0}
     const vb=e.target.closest("[data-cast]"); if(vb){ e.stopPropagation(); castVote(vb.dataset.id,vb.dataset.cast); return; }
     const mb=e.target.closest("[data-mine]"); if(mb){ e.stopPropagation(); toggleMine(mb.dataset.mine); return; }
     if(e.target.closest("[data-noopen]")){ e.stopPropagation(); return; }
+    const ga=e.target.closest("[data-ga-ask],[data-ga-yes],[data-ga-no]");
+    if(ga){ e.stopPropagation();
+      if(ga.dataset.gaAsk){ gaConfirm=ga.dataset.gaAsk; renderList(); return; }
+      if(ga.hasAttribute("data-ga-no")){ gaConfirm=""; renderList(); return; }
+      const [op,id]=ga.dataset.gaYes.split(":");
+      if(op==="use"){ useArchivedGig(id); return; }
+      if(op==="del"){ db.doc("gigs/"+id).delete().then(()=>{ gigsArch=gigsArch.filter(x=>x.id!==id); gaConfirm=""; renderList(); }).catch(()=>{}); return; }
+    }
     const gm=e.target.closest("[data-gmv]"); if(gm){ e.stopPropagation(); gigMove(gm.dataset.id,gm.dataset.gmv); return; }
     const mv=e.target.closest("[data-mv]");
     if(mv){ e.stopPropagation(); moveInList(mv.dataset.id,Number(mv.dataset.mv)); return; }
@@ -1296,6 +1328,7 @@ details.grp>.gb .grid{margin-top:0}
     const pdfs=(d.pdfs||[]).map((f,i)=>`
       <div class="pdf"><a href="${esc(blobUrl(f.id))}" target="_blank" rel="noopener">${esc(f.name||"Ноти.pdf")}</a>
       ${assets?`<span data-pdfwrap="${i}"><button type="button" class="ghost" data-pdfdel="${i}">Видалити</button></span>`:""}</div>`).join("");
+    const gp=gigPosOf(openId), gn=inList("gig").length;
     const sumMain=[durOf(d)?"⏱ "+fmtDur(durOf(d)):"⏱ без тривалості",d.tuning||"E",Number(d.keyShift)?("тон. "+(d.keyShift>0?"+":"")+d.keyShift):"",d.bpm?d.bpm+" BPM":"",d.preset||"",vocsOf(d).join(", "),STATUS_NAME[statusOf(d)]].filter(Boolean).map(esc).join(" · ");
     const nSec=(d.sections||[]).length, nPdf=(d.pdfs||[]).length;
     $("#card-view").innerHTML=`
@@ -1308,7 +1341,7 @@ details.grp>.gb .grid{margin-top:0}
           <button type="button" class="ib" data-lyr="${esc(openId)}">${ICON.text}Текст</button>
           <button type="button" class="ib" data-cmt="${esc(openId)}">${ICON.cmt}Коментарі${cmtCount(openId)?` <span class="cnt">${cmtCount(openId)}</span>`:""}</button>
           ${ro?"":`<button type="button" class="ib reh" data-reh="${esc(openId)}" aria-pressed="${!!d.rehearsal}">${ICON.reh}${d.rehearsal?"На репетиції":"На репетицію"}</button>`}
-          <span class="muted cs-pos">№ ${pos} з ${all.length}</span>
+          ${gp?`<span class="muted cs-pos">Виступ: № ${gp} з ${gn}</span>`:""}
         </div>
       </div>
       <section class="perf">
@@ -1345,7 +1378,7 @@ details.grp>.gb .grid{margin-top:0}
         <div class="gb">
       <div class="grid">
         <label class="f">Список<select id="c-status" ${ro?"disabled":""}>${Object.entries(STATUS_NAME).map(([v,l])=>opt(v,l,statusOf(d))).join("")}</select></label>
-        <label class="f">Загальний номер<input id="c-pos" type="number" min="1" max="${all.length}" value="${pos}" ${ro?"disabled":""}></label>
+        <label class="f">Номер на виступі<input id="c-gigpos" type="number" min="1" max="${gn+(gp?0:1)}" value="${gp||""}" placeholder="—" ${ro?"disabled":""}></label>
         <label class="f">Стрій<select id="c-tuning" ${ro?"disabled":""}>${tunOpts}</select></label>
         <label class="f">Тональність<select id="c-key" ${ro?"disabled":""}>${keyOpts}</select></label>
         <label class="f">BPM<input id="c-bpm" inputmode="numeric" value="${esc(d.bpm)}" placeholder="120" ${ro?"disabled":""}></label>
@@ -1429,7 +1462,7 @@ details.grp>.gb .grid{margin-top:0}
     for(const [sel,k] of Object.entries(map)){ const el=$(sel); if(el) el.addEventListener("input",()=>{draft[k]=el.value; setDirty();}); }
     const cd=$("#c-dur"); if(cd) cd.addEventListener("input",()=>{ const v=parseDur(cd.value); cd.classList.toggle("bad",v<0); if(v>=0){ draft.duration=v||null; } setDirty(); });
     const key=$("#c-key"); if(key) key.addEventListener("input",()=>{draft.keyShift=Number(key.value); setDirty();});
-    const pos=$("#c-pos"); if(pos) pos.addEventListener("input",setDirty);
+    const gpi=$("#c-gigpos"); if(gpi) gpi.addEventListener("input",setDirty);
     document.querySelectorAll("[data-rate]").forEach(b=>b.addEventListener("click",()=>setRating(openId,Number(b.dataset.rate))));
     const pr=$("#c-prac"); if(pr) pr.addEventListener("change",()=>togglePractice(openId,pr.checked));
     const mp=$("#c-myprac"); if(mp) mp.addEventListener("change",()=>toggleMyPractice(openId,mp.checked));
@@ -1483,8 +1516,8 @@ details.grp>.gb .grid{margin-top:0}
       const body=bodyFrom(draft);
       await db.doc("songs/"+openId).set(body);
       Object.assign(cur,body);
-      const want=Number($("#c-pos")?.value)||0, all=sorted(), now=all.findIndex(s=>s.id===openId)+1;
-      if(want&&want!==now) await moveTo(openId,want-1);
+      const gv=String($("#c-gigpos")?.value??"").trim(), want=gv===""?0:Math.max(1,Math.round(Number(gv)||0)), now=gigPosOf(openId);
+      if(want!==now) await setGigPos(openId,want);
       draft.order=songs.find(s=>s.id===openId).order; dirty=false;
       renderCard("Збережено","ok");
     }catch(e){ renderCard("Не вдалося зберегти. Перевір з'єднання і натисни ще раз.","err"); dirty=true; }
@@ -2005,8 +2038,9 @@ details.grp>.gb .grid{margin-top:0}
     const nFresh=songs.filter(isFresh).length;
     $("#lists").innerHTML=LISTS.map(l=>`<button type="button" class="${l.id==="mine"?"mine":""}" data-list="${l.id}" aria-pressed="${l.id===curList}">${esc(l.name)}<span class="n">${loaded?n(l.id):""}</span>${l.id==="vote"&&nFresh?`<span class="dot" title="Без твого голосу: ${nFresh}">${nFresh}</span>`:""}</button>`).join("");
     const L=LISTS.find(l=>l.id===curList);
-    $("#list-about").innerHTML=`<span>${esc(L.about)}</span>`+(curList==="vote"?`<label class="unvoted"><input type="checkbox" id="only-unvoted" ${onlyUnvoted?"checked":""}>Лише без мого голосу${nFresh?` (${nFresh})`:""}</label>`:"");
+    $("#list-about").innerHTML=`<span>${esc(L.about)}</span>`+(curList==="archive"?`<span class="seg"><button type="button" data-arch="songs" aria-pressed="${archMode==="songs"}">Пісні</button><button type="button" data-arch="gigs" aria-pressed="${archMode==="gigs"}">Архів виступів${gigsArch.length?` (${gigsArch.length})`:""}</button></span>`:"")+(curList==="vote"?`<label class="unvoted"><input type="checkbox" id="only-unvoted" ${onlyUnvoted?"checked":""}>Лише без мого голосу${nFresh?` (${nFresh})`:""}</label>`:"");
     if($("#only-unvoted")) $("#only-unvoted").onchange=e=>{ onlyUnvoted=e.target.checked; renderList(); };
+    $("#list-about").querySelectorAll("[data-arch]").forEach(b=>b.onclick=()=>{ archMode=b.dataset.arch; gaConfirm=""; try{localStorage.setItem("archMode",archMode)}catch(_){} renderList(); });
     $("#add-song").textContent="+ Пісня";
     renderGigHead();
   }
@@ -2016,13 +2050,13 @@ details.grp>.gb .grid{margin-top:0}
     const box=$("#gig-head"); box.hidden=curList!=="gig"; if(box.hidden) return;
     const g=gig||{}, n=inList("gig").length;
     if(gigEdit){
-      box.innerHTML=`<form id="gig-form"><label class="f">Назва виступу<input name="title" value="${esc(g.title)}" placeholder="Концерт у клубі"></label>
+      box.innerHTML=(gigNote?`<p class="note" style="margin:0">${esc(gigNote)}</p>`:"")+`<form id="gig-form"><label class="f">Назва виступу<input name="title" value="${esc(g.title)}" placeholder="Концерт у клубі"></label>
         <label class="f">Дата<input name="date" type="date" value="${esc(g.date)}"></label>
         <label class="f">Місце<input name="place" value="${esc(g.place)}" placeholder="Клуб, адреса"></label>
         <label class="f">Антракт, хв<input name="pause" type="number" min="0" max="180" value="${esc(g.pause??"")}" placeholder="15"></label>
         <span class="gig-acts"><button class="primary" type="submit">Зберегти</button><button type="button" id="gig-cancel">Скасувати</button></span></form>`;
       $("#gig-form").onsubmit=async e=>{ e.preventDefault(); const f=new FormData(e.target); const body={title:String(f.get("title")||"").trim(),date:String(f.get("date")||""),place:String(f.get("place")||"").trim(),pause:f.get("pause")===""?null:Math.max(0,Number(f.get("pause"))||0)};
-        try{ await db.doc("meta/gig").set(body); gig=body; gigEdit=false; renderGigHead(); }catch(_){ box.insertAdjacentHTML("beforeend",`<p class="status err">Не вдалося зберегти. Спробуй ще раз.</p>`); } };
+        try{ await db.doc("meta/gig").set(body); gig=body; gigEdit=false; gigNote=""; renderGigHead(); }catch(_){ box.insertAdjacentHTML("beforeend",`<p class="status err">Не вдалося зберегти. Спробуй ще раз.</p>`); } };
       $("#gig-cancel").onclick=()=>{ gigEdit=false; renderGigHead(); };
       return;
     }
@@ -2038,7 +2072,12 @@ details.grp>.gb .grid{margin-top:0}
           ${br?`<span class="brk"><small>+ антракт</small><b>${fmtDur(br)}</b></span>`:""}
         </div>
         <p class="note" style="margin:0">Концерт = блок 1 + блок 2 + на біз: студійна тривалість пісень + паузи 0:30 між піснями, 1:00 — коли змінюється стрій. Антракт у тривалість не входить.${miss?` <b>У ${miss} ${plural(miss,"пісні","піснях","піснях")} немає тривалості — підсумок неповний.</b>`:""}</p>`; })():""}
-      <span class="gig-acts">${n?`<button type="button" class="primary" id="gig-pdf">PDF для сцени</button>`:""}${canWrite?`<button type="button" id="gig-edit">Змінити дату й місце</button>${n?`<span id="gig-clear-wrap"><button type="button" class="ghost" id="gig-clear">Очистити виступ</button></span>`:""}`:""}</span>`;
+      <span class="gig-acts">${n?`<button type="button" class="primary" id="gig-pdf">PDF для сцени</button>`:""}${canWrite?`<button type="button" id="gig-edit">Змінити дату й місце</button>${n?(gigArchAsk?`<span class="confirm">Перевести «${esc(g.title||"виступ")}» в архів виступів? Поточний виступ очиститься. <button type="button" class="danger" id="gig-arch-yes">Так</button> <button type="button" id="gig-arch-no">Ні</button></span>`:`<button type="button" id="gig-arch">Перевести в архів</button>`)+`<span id="gig-clear-wrap"><button type="button" class="ghost" id="gig-clear">Очистити виступ</button></span>`:`<button type="button" id="gig-from-arch">Взяти програму з архіву</button>`}`:""}</span>
+      ${gigNote?`<p class="note" style="margin:0">${esc(gigNote)}</p>`:""}`;
+    if($("#gig-arch")) $("#gig-arch").onclick=()=>{ gigArchAsk=true; renderGigHead(); };
+    if($("#gig-arch-no")) $("#gig-arch-no").onclick=()=>{ gigArchAsk=false; renderGigHead(); };
+    if($("#gig-arch-yes")) $("#gig-arch-yes").onclick=archiveGig;
+    if($("#gig-from-arch")) $("#gig-from-arch").onclick=()=>{ curList="archive"; archMode="gigs"; try{localStorage.setItem("songList",curList);localStorage.setItem("archMode",archMode)}catch(_){} renderList(); };
     if($("#gig-pdf")) $("#gig-pdf").onclick=stagePdf;
     if($("#gig-edit")) $("#gig-edit").onclick=()=>{ gigEdit=true; renderGigHead(); };
     if($("#gig-clear")) $("#gig-clear").onclick=()=>{
@@ -2114,6 +2153,72 @@ details.grp>.gb .grid{margin-top:0}
     seq.forEach((x,k)=>{ const o=k+1; if(x.s.gigOrder!==o||gigBlockOf(x.s)!==x.b){ x.s.gigOrder=o; x.s.gigBlock=x.b; changes.push(x.s); } });
     renderList();
     for(const s of changes){ try{ await db.doc("songs/"+s.id).update({gigOrder:s.gigOrder,gigBlock:s.gigBlock}); }catch(e){ console.warn(e); } }
+  }
+  async function writeGigSeq(seq){
+    const changes=[];
+    seq.forEach((x,k)=>{ const o=k+1; if(x.s.gigOrder!==o||gigBlockOf(x.s)!==x.b||!x.s.gig){ x.s.gig=true; x.s.gigOrder=o; x.s.gigBlock=x.b; changes.push(x.s); } });
+    for(const s of changes){ try{ await db.doc("songs/"+s.id).update({gig:true,gigOrder:s.gigOrder,gigBlock:s.gigBlock}); }catch(e){ console.warn(e); } }
+  }
+  // put a song at position n of the gig (1-based); 0 takes it out of the gig
+  async function setGigPos(id,n){
+    const s=songs.find(x=>x.id===id); if(!s||!db) return;
+    if(!n){ if(s.gig){ s.gig=false; s.gigOrder=null; s.gigBlock=null; await db.doc("songs/"+id).update({gig:false,gigOrder:null,gigBlock:null}); } return; }
+    if(statusOf(s)!=="current"){ s.status="current"; s.order=songs.reduce((m,x)=>Math.max(m,Number(x.order)||0),0)+1; await db.doc("songs/"+id).update({status:"current",order:s.order}); }
+    const seq=inList("gig").filter(x=>x.id!==id).map(x=>({s:x,b:gigBlockOf(x)}));
+    const idx=Math.min(n-1,seq.length);
+    const b=idx<seq.length?seq[idx].b:(seq.length?Math.min(seq[seq.length-1].b,2):1);
+    seq.splice(idx,0,{s,b});
+    await writeGigSeq(seq);
+  }
+  function snapSong(s){ return {id:s.id,title:s.title||"",artist:s.artist||"",block:gigBlockOf(s),tuning:tuningOf(s),keyShift:keyOf(s),preset:s.preset||"",bpm:s.bpm||"",duration:durOf(s)||null,vocals:vocsOf(s)}; }
+  async function archiveGig(){
+    const all=inList("gig"); if(!all.length||!db) return;
+    const g=gig||{}, snap={title:g.title||"",date:g.date||"",place:g.place||"",pause:g.pause??null,archivedAt:new Date().toISOString(),by:me||"",songs:all.map(snapSong)};
+    try{
+      const ref=await db.collection("gigs").add(snap); if(!gigsArch.some(x=>x.id===ref.id)) gigsArch.push({id:ref.id,...snap});
+      for(const s of all){ s.gig=false; s.gigOrder=null; s.gigBlock=null; try{ await db.doc("songs/"+s.id).update({gig:false,gigOrder:null,gigBlock:null}); }catch(_){} }
+      await db.doc("meta/gig").set({}); gig={};
+      gigArchAsk=false; gigNote=""; curList="archive"; archMode="gigs"; try{localStorage.setItem("songList",curList);localStorage.setItem("archMode",archMode)}catch(_){}
+      renderList();
+    }catch(e){ gigArchAsk=false; gigNote="Не вдалося перевести виступ в архів. Спробуй ще раз."; renderGigHead(); }
+  }
+  async function useArchivedGig(id){
+    const a=gigsArch.find(x=>x.id===id); if(!a||!db) return;
+    for(const s of inList("gig")){ s.gig=false; s.gigOrder=null; s.gigBlock=null; try{ await db.doc("songs/"+s.id).update({gig:false,gigOrder:null,gigBlock:null}); }catch(_){} }
+    const seq=[], missing=[];
+    for(const x of (a.songs||[])){
+      const s=songs.find(y=>y.id===x.id)||songs.find(y=>normKey(y.artist,y.title)===normKey(x.artist,x.title));
+      if(!s){ missing.push(x.title); continue; }
+      if(statusOf(s)!=="current"){ s.status="current"; try{ await db.doc("songs/"+s.id).update({status:"current"}); }catch(_){} }
+      seq.push({s,b:[1,2,3].includes(x.block)?x.block:1});
+    }
+    await writeGigSeq(seq);
+    const ng={title:a.title||"",date:"",place:"",pause:a.pause??null};
+    try{ await db.doc("meta/gig").set(ng); }catch(_){} gig=ng;
+    gigNote="Програму взято з архіву"+(a.date?` (виступ ${a.date.split("-").reverse().join(".")})`:"")+". Вкажи дату й місце нового виступу."+(missing.length?` Не знайдено на сайті: ${missing.join(", ")}.`:"");
+    gaConfirm=""; gigEdit=true; curList="gig"; try{localStorage.setItem("songList",curList)}catch(_){}
+    renderList();
+  }
+  function renderGigArchive(){
+    $("#reorder-hint").hidden=true; $("#empty").hidden=true;
+    const list=gigsArch.slice().sort((a,b)=>String(b.date||b.archivedAt||"").localeCompare(String(a.date||a.archivedAt||"")));
+    $("#count").textContent=`${list.length} ${plural(list.length,"виступ","виступи","виступів")} в архіві`;
+    if(!list.length){ $("#songs").innerHTML=`<li class="gs-empty">Архів виступів порожній. Виступ потрапляє сюди кнопкою «Перевести в архів» на вкладці «Виступ».</li>`; return; }
+    const curN=inList("gig").length;
+    $("#songs").innerHTML=list.map(a=>{
+      const ss=a.songs||[], B={1:[],2:[],3:[]}; ss.forEach(x=>B[[1,2,3].includes(x.block)?x.block:1].push(x));
+      const tot=[1,2,3].reduce((m,b)=>m+blockStats(B[b]).total,0);
+      const date=a.date?new Date(a.date+"T12:00:00").toLocaleDateString("uk-UA",{day:"numeric",month:"long",year:"numeric"}):"";
+      let num=0;
+      const rows=arr=>arr.map(x=>{ num++; const k=Number(x.keyShift)||0; return `<li class="ga-row"><span class="num">${num}</span><span class="gs-ttl"><b>${esc(x.title)}</b><span>${esc(x.artist)}</span></span><span class="ga-meta">${esc(x.tuning||"E")} · ${k?(k>0?"+":"−")+Math.abs(k):"0"}${x.preset?" · "+esc(x.preset):""}${x.duration?" · "+fmtDur(x.duration):""}</span></li>`; }).join("");
+      const part=b=>B[b].length?`<li class="ga-blk">${BLOCK_NAME[b]} · ${fmtDur(blockStats(B[b]).total)}</li>`+rows(B[b]):"";
+      const acts=!canWrite?"":gaConfirm==="use:"+a.id?`<span class="confirm">${curN?`Поточний виступ (${curN} ${plural(curN,"пісня","пісні","пісень")}) буде замінено. `:""}Взяти цю програму? <button type="button" class="danger" data-ga-yes="use:${esc(a.id)}">Так</button> <button type="button" data-ga-no>Ні</button></span>`
+        :gaConfirm==="del:"+a.id?`<span class="confirm">Видалити цей виступ з архіву назавжди? <button type="button" class="danger" data-ga-yes="del:${esc(a.id)}">Так</button> <button type="button" data-ga-no>Ні</button></span>`
+        :`<button type="button" class="primary" data-ga-ask="use:${esc(a.id)}">Взяти програму в новий виступ</button><button type="button" class="ghost" data-ga-ask="del:${esc(a.id)}">Видалити</button>`;
+      return `<li class="ga-card"><div class="ga-head"><b>${esc(a.title||"Виступ")}</b><span class="muted">${[date,a.place].filter(Boolean).map(esc).join(" · ")||"Без дати"} · ${ss.length} ${plural(ss.length,"пісня","пісні","пісень")} · ${fmtDur(tot)}</span></div>
+        <details class="ga-prog"><summary>Програма виступу</summary><ol>${part(1)}${B[2].length?`<li class="ga-brk">Антракт</li>`:""}${part(2)}${part(3)}</ol></details>
+        <span class="gig-acts">${acts}</span></li>`;
+    }).join("");
   }
   // ---------- stage PDF: page 1 = block 1, page 2 = block 2 + encore ----------
   function stagePdf(){
@@ -2271,7 +2376,7 @@ function fit(){document.querySelectorAll(".pg").forEach(function(pg){var fs=16;p
   route();
 
   // ---------- data backup / import ----------
-  const COLLS=["songs","presets","lessons","comments","library","sections","meta","mine","votes"];
+  const COLLS=["songs","presets","lessons","comments","library","sections","meta","mine","votes","gigs"];
   $("#data-export").onclick=async()=>{
     const st=$("#data-status"); if(!db){ st.textContent="Спершу увійди на сайт."; return; }
     st.className="status"; st.textContent="Збираю дані…";
@@ -2330,6 +2435,7 @@ function fit(){document.querySelectorAll(".pg").forEach(function(pg){var fs=16;p
       if(!$("#cheat-modal").hidden&&!cheatEdit) renderCheat();
     },()=>{ cheatLoaded=true; });
     db.collection("mine").onSnapshot(snap=>{ mineDocs=snap.docs.map(d=>({id:d.id,...JSON.parse(JSON.stringify(d.data()))})); refreshSongs(); },()=>{});
+    db.collection("gigs").onSnapshot(snap=>{ gigsArch=snap.docs.map(d=>({id:d.id,...JSON.parse(JSON.stringify(d.data()))})); if(!openId&&curList==="archive") renderList(); },()=>{});
     db.collection("votes").onSnapshot(snap=>{ voteDocs=snap.docs.map(d=>({id:d.id,...JSON.parse(JSON.stringify(d.data()))})); refreshSongs(); },()=>{});
     db.collection("sections").onSnapshot(snap=>{
       secs=snap.docs.map(d=>({id:d.id,...JSON.parse(JSON.stringify(d.data()))})); secsLoaded=true;
